@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Movie Recommender</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-hover: #79c0ff;
+      --card-bg: #1c2128;
+      --star: #f0c040;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      width: 100%;
+      padding: 24px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      font-weight: 600;
+    }
+
+    header p {
+      color: var(--muted);
+      margin-top: 6px;
+      font-size: 0.95rem;
+    }
+
+    main {
+      width: 100%;
+      max-width: 800px;
+      padding: 32px 20px;
+    }
+
+    /* API Key Section */
+    .api-key-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 24px;
+    }
+
+    .api-key-section summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .api-key-section summary:hover {
+      color: var(--accent);
+    }
+
+    .api-key-inner {
+      margin-top: 12px;
+    }
+
+    .api-key-inner p {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 8px;
+      line-height: 1.5;
+    }
+
+    .api-key-inner a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .api-key-inner a:hover {
+      text-decoration: underline;
+    }
+
+    .api-key-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .api-key-row input {
+      flex: 1;
+    }
+
+    .api-key-row button {
+      white-space: nowrap;
+    }
+
+    /* Search Section */
+    .search-section {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 32px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    input[type="text"]::placeholder {
+      color: var(--muted);
+    }
+
+    button {
+      padding: 12px 24px;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent);
+      color: #000;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    button:hover {
+      background: var(--accent-hover);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Status Messages */
+    #status {
+      text-align: center;
+      margin-bottom: 24px;
+      font-size: 0.95rem;
+    }
+
+    #status.error {
+      color: #f85149;
+    }
+
+    #status.info {
+      color: var(--muted);
+    }
+
+    /* Matched Movie */
+    .matched-movie {
+      text-align: center;
+      margin-bottom: 28px;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .matched-movie span {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .matched-movie h3 {
+      font-size: 1.1rem;
+      margin-top: 4px;
+    }
+
+    /* Results Grid */
+    .results-heading {
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+      color: var(--muted);
+    }
+
+    .results {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .movie-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .movie-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+    }
+
+    .movie-card img {
+      width: 100%;
+      aspect-ratio: 2/3;
+      object-fit: cover;
+      display: block;
+      background: var(--surface);
+    }
+
+    .movie-card .card-body {
+      padding: 14px;
+    }
+
+    .movie-card h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      line-height: 1.3;
+    }
+
+    .movie-card .meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .movie-card .rating {
+      color: var(--star);
+      font-weight: 600;
+    }
+
+    .movie-card .overview {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .results {
+        grid-template-columns: 1fr;
+        max-width: 300px;
+        margin: 0 auto;
+      }
+
+      .search-section {
+        flex-direction: column;
+      }
+
+      .api-key-row {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Movie Recommender</h1>
+    <p>Enter a movie you like and get 3 similar recommendations</p>
+  </header>
+
+  <main>
+    <details class="api-key-section" id="apiKeySection">
+      <summary>TMDB API Key Settings</summary>
+      <div class="api-key-inner">
+        <p>
+          This app uses the free
+          <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a> API.
+          Get your free API key (no payment required):
+          sign up at
+          <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>,
+          then go to
+          <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Settings &rarr; API</a>
+          and copy your <strong>API Key</strong>.
+        </p>
+        <div class="api-key-row">
+          <input type="text" id="apiKeyInput" placeholder="Paste your TMDB API key here">
+          <button id="saveKeyBtn">Save Key</button>
+        </div>
+      </div>
+    </details>
+
+    <div class="search-section">
+      <input type="text" id="movieInput" placeholder="Enter a movie you like, e.g. Inception">
+      <button id="searchBtn">Find Similar</button>
+    </div>
+
+    <div id="status"></div>
+    <div id="matchedMovie"></div>
+    <div id="resultsHeading"></div>
+    <div class="results" id="results"></div>
+  </main>
+
+  <script>
+    const TMDB_IMG = "https://image.tmdb.org/t/p/w500";
+    const TMDB_BASE = "https://api.themoviedb.org/3";
+
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const saveKeyBtn = document.getElementById("saveKeyBtn");
+    const apiKeySection = document.getElementById("apiKeySection");
+    const movieInput = document.getElementById("movieInput");
+    const searchBtn = document.getElementById("searchBtn");
+    const statusEl = document.getElementById("status");
+    const matchedMovieEl = document.getElementById("matchedMovie");
+    const resultsHeadingEl = document.getElementById("resultsHeading");
+    const resultsEl = document.getElementById("results");
+
+    // Load saved key
+    const savedKey = localStorage.getItem("tmdb_api_key");
+    if (savedKey) {
+      apiKeyInput.value = savedKey;
+    } else {
+      apiKeySection.open = true;
+    }
+
+    function getApiKey() {
+      return apiKeyInput.value.trim() || localStorage.getItem("tmdb_api_key") || "";
+    }
+
+    saveKeyBtn.addEventListener("click", () => {
+      const key = apiKeyInput.value.trim();
+      if (!key) return;
+      localStorage.setItem("tmdb_api_key", key);
+      setStatus("API key saved.", "info");
+      apiKeySection.open = false;
+    });
+
+    function setStatus(msg, type) {
+      statusEl.textContent = msg;
+      statusEl.className = type || "";
+    }
+
+    function clearResults() {
+      matchedMovieEl.innerHTML = "";
+      resultsHeadingEl.innerHTML = "";
+      resultsEl.innerHTML = "";
+    }
+
+    async function tmdbFetch(path) {
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        throw new Error("Please add your free TMDB API key above.");
+      }
+      const url = `${TMDB_BASE}${path}${path.includes("?") ? "&" : "?"}api_key=${apiKey}`;
+      const res = await fetch(url);
+      if (!res.ok) {
+        if (res.status === 401) throw new Error("Invalid API key. Check your TMDB API key.");
+        throw new Error(`TMDB API error (${res.status})`);
+      }
+      return res.json();
+    }
+
+    function renderCard(movie) {
+      const card = document.createElement("div");
+      card.className = "movie-card";
+
+      const posterSrc = movie.poster_path
+        ? `${TMDB_IMG}${movie.poster_path}`
+        : "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='450' fill='%23161b22'%3E%3Crect width='300' height='450'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%238b949e' font-size='16'%3ENo Poster%3C/text%3E%3C/svg%3E";
+
+      const year = movie.release_date ? movie.release_date.slice(0, 4) : "N/A";
+      const rating = movie.vote_average ? movie.vote_average.toFixed(1) : "—";
+      const overview = movie.overview || "No overview available.";
+
+      card.innerHTML = `
+        <img src="${posterSrc}" alt="${movie.title}" loading="lazy">
+        <div class="card-body">
+          <h3>${movie.title}</h3>
+          <div class="meta">
+            <span>${year}</span>
+            <span class="rating">★ ${rating}</span>
+          </div>
+          <p class="overview">${overview}</p>
+        </div>
+      `;
+      return card;
+    }
+
+    async function search() {
+      const query = movieInput.value.trim();
+      if (!query) {
+        setStatus("Please enter a movie name.", "error");
+        return;
+      }
+
+      clearResults();
+      setStatus("Searching...", "info");
+      searchBtn.disabled = true;
+
+      try {
+        // Step 1: Search for the movie
+        const searchData = await tmdbFetch(`/search/movie?query=${encodeURIComponent(query)}`);
+        if (!searchData.results || searchData.results.length === 0) {
+          setStatus(`No movie found matching "${query}". Try a different title.`, "error");
+          return;
+        }
+
+        const movie = searchData.results[0];
+
+        // Show which movie was matched
+        const year = movie.release_date ? ` (${movie.release_date.slice(0, 4)})` : "";
+        matchedMovieEl.innerHTML = `
+          <div class="matched-movie">
+            <span>Matched movie</span>
+            <h3>${movie.title}${year}</h3>
+          </div>
+        `;
+
+        // Step 2: Get similar movies
+        setStatus("Finding similar movies...", "info");
+        const similarData = await tmdbFetch(`/movie/${movie.id}/similar`);
+
+        if (!similarData.results || similarData.results.length === 0) {
+          setStatus("No similar movies found for this title.", "error");
+          return;
+        }
+
+        // Take top 3 similar movies
+        const similar = similarData.results.slice(0, 3);
+
+        resultsHeadingEl.innerHTML = `<p class="results-heading">Movies similar to ${movie.title}</p>`;
+        similar.forEach(m => resultsEl.appendChild(renderCard(m)));
+        setStatus("", "");
+      } catch (err) {
+        setStatus(err.message, "error");
+        if (err.message.includes("API key")) {
+          apiKeySection.open = true;
+        }
+      } finally {
+        searchBtn.disabled = false;
+      }
+    }
+
+    searchBtn.addEventListener("click", search);
+    movieInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") search();
+    });
+  </script>
+</body>
+</html>
